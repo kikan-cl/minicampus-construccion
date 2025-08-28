@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Minicampus de Construcción 🏗️</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      color: #333;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    header {
+      background: #1a3a6e;
+      color: white;
+      padding: 20px;
+      text-align: center;
+      border-radius: 10px 10px 0 0;
+      margin-bottom: 20px;
+    }
+    h1, h2, h3 {
+      margin: 0;
+    }
+    .progress-bar {
+      background: #e0e0e0;
+      height: 15px;
+      border-radius: 10px;
+      margin: 15px 0;
+      overflow: hidden;
+    }
+    .progress {
+      width: 0%;
+      height: 100%;
+      background: #4CAF50;
+      transition: width 0.5s;
+    }
+    .level {
+      background: white;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .level h3 {
+      color: #1a3a6e;
+      margin-top: 0;
+    }
+    .btn {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    .btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .feedback {
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 5px;
+      display: none;
+    }
+    .correct {
+      background: #dff2bf;
+      color: #4F8A10;
+    }
+    .incorrect {
+      background: #ffbaba;
+      color: #D8000C;
+    }
+    .quiz {
+      margin: 10px 0;
+    }
+    .hidden {
+      display: none;
+    }
+    .badge {
+      display: inline-block;
+      background: #2196F3;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      margin: 5px;
+    }
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      color: #777;
+      font-size: 12px;
+    }
+    .drag-item {
+      padding: 8px;
+      margin: 5px 0;
+      background: #f9f9f9;
+      border: 1px dashed #ccc;
+      cursor: move;
+    }
+    .drag-item.dragging {
+      opacity: 0.5;
+    }
+  </style>
+  <!-- PWA: Manifest y tema -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#1a3a6e">
+
+<!-- PWA: Registrar Service Worker -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(reg => console.log('Service Worker registrado: ', reg))
+        .catch(err => console.log('Error al registrar Service Worker: ', err));
+    });
+  }
+</script>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>🎮 Minicampus de Construcción</h1>
+      <p>Conviértete en un Jefe de Obra Experto</p>
+      <div class="progress-bar">
+        <div id="progress" class="progress"></div>
+      </div>
+      <p><strong>Progreso: </strong><span id="progress-text">0%</span></p>
+    </header>
+
+    <div id="campus-map">
+      <h2>🗺️ Mapa del Campus</h2>
+      <p>Completa cada nivel para desbloquear el siguiente.</p>
+      <div id="levels"></div>
+    </div>
+
+    <div id="content"></div>
+
+    <footer>
+      Minicampus Educativo | Basado en Manual Extendido de Construcción | 2025
+    </footer>
+  </div>
+
+  <script>
+    // Todos los servicios del manual
+    const servicios = [
+      {
+        id: 1,
+        title: "Taller Metalcon",
+        icon: "🔨",
+        description: "Estructuras en acero galvanizado para muros, techos y ampliaciones.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Sistema Metalcon</strong><br>Usa perfiles de acero liviano, placas y aislantes. Ideal para obras rápidas, limpias y sísmicamente seguras."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué causa muros débiles en Metalcon?",
+            options: ["Pintar los perfiles", "No respetar distancia entre montantes", "Usar placas nuevas", "Tener buen nivel de sonido"],
+            correct: 1,
+            feedback: "Correcto: si los montantes están mal espaciados, la estructura pierde resistencia."
+          },
+          {
+            type: "order",
+            question: "Ordena los pasos del montaje Metalcon:",
+            steps: [
+              "Trazado de ejes",
+              "Instalación de soleras",
+              "Montaje de montantes",
+              "Cierre con placas"
+            ],
+            correctOrder: [0, 1, 2, 3],
+            feedback: "¡Perfecto! Este orden garantiza estabilidad y precisión."
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "Casa Modular",
+        icon: "🏠",
+        description: "Diseño y construcción de viviendas o ampliaciones en Metalcon.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Construcción de viviendas</strong><br>Incluye diseño, radier, estructura, instalaciones y terminaciones. Requiere permisos DOM."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué debes verificar ANTES de comenzar una ampliación?",
+            options: ["Que el cliente tenga muebles nuevos", "Que los planos estén aprobados por DOM", "Que el vecino esté de vacaciones", "Que haya al menos 3 ayudantes"],
+            correct: 1,
+            feedback: "Correcto: La aprobación del DOM es obligatoria para cualquier ampliación."
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: "Hojalatería",
+        icon: "🌧️",
+        description: "Canaletas, bajadas y cubiertas metálicas para evitar filtraciones.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Hojalatería</strong><br>Trabaja con zinc, aluminio o cobre. Evita goteras y protege los cimientos."
+          },
+          {
+            type: "detect",
+            question: "¿Qué error ves en esta canaleta?",
+            image: "https://tinyurl.com/canaleta-error",
+            clues: ["Sin pendiente", "Unión mal sellada"],
+            feedback: "¡Exacto! Sin pendiente, el agua se acumula y puede filtrar."
+          }
+        ]
+      },
+      {
+        id: 4,
+        title: "Estructuras Metálicas",
+        icon: "⚙️",
+        description: "Cercos, pérgolas, galpones y estructuras resistentes en acero.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Estructuras metálicas</strong><br>Se unen por soldadura o tornillos. Requieren pintura anticorrosiva para durabilidad."
+          },
+          {
+            type: "quiz",
+            question: "¿Por qué es importante la pintura anticorrosiva?",
+            options: ["Para que brille más", "Para evitar oxidación y fallos estructurales", "Para que sea más ligera", "Para reducir el costo"],
+            correct: 1,
+            feedback: "Correcto: sin protección, el acero se oxida y pierde resistencia."
+          }
+        ]
+      },
+      {
+        id: 5,
+        title: "Sistema EIFS",
+        icon: "🧱",
+        description: "Aislación térmica exterior con planchas, mortero y estuco.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Sistema EIFS</strong><br>Mejora el confort térmico y reduce el consumo energético. Ideal para climas extremos."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué problema causa un puente térmico?",
+            options: ["Mejora el aislamiento", "Reduce el ruido", "Aumenta el consumo de energía", "Hace más brillante la fachada"],
+            correct: 2,
+            feedback: "Correcto: Los puentes térmicos permiten pérdida de calor, aumentando costos de calefacción."
+          }
+        ]
+      },
+      {
+        id: 6,
+        title: "Demarcación de Pisos",
+        icon: "📏",
+        description: "Señalización en estacionamientos e industrias con pinturas especiales.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Demarcación</strong><br>Usa pinturas acrílicas, epóxicas o de poliuretano. Garantiza orden, seguridad y cumplimiento normativo."
+          },
+          {
+            type: "quiz",
+            question: "¿Por qué no pintar sobre superficies sucias?",
+            options: ["Porque se ve mal", "La pintura no adhiere y se descascara", "Porque consume más pintura", "Porque es más rápido"],
+            correct: 1,
+            feedback: "Correcto: la limpieza previa es esencial para una buena adherencia."
+          }
+        ]
+      },
+      {
+        id: 7,
+        title: "Pinturas",
+        icon: "🎨",
+        description: "Aplicación de pinturas interiores y exteriores con preparación correcta.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Pinturas</strong><br>Tipos: látex, esmalte, epóxica. Clave: preparar superficie y aplicar sellador."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué causa el descascaramiento de la pintura?",
+            options: ["Pintar en días soleados", "No aplicar sellador", "Usar rodillo nuevo", "Mezclar dos colores"],
+            correct: 1,
+            feedback: "Correcto: no aplicar sellador o mal preparar la superficie provoca que la pintura no adhiera bien."
+          }
+        ]
+      },
+      {
+        id: 8,
+        title: "Instalaciones Sanitarias",
+        icon: "💧",
+        description: "Redes de agua y desagüe con pendientes correctas y uniones herméticas.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Instalaciones sanitarias</strong><br>Requieren pendientes adecuadas (1-2%) y pruebas de hermeticidad."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué ocurre si una tubería de desagüe no tiene pendiente?",
+            options: ["Fluye más rápido", "El agua se estanca y causa obstrucciones", "Ahorra material", "Es más fácil de instalar"],
+            correct: 1,
+            feedback: "Correcto: sin pendiente, los desagües no drenan bien y se obstruyen."
+          }
+        ]
+      },
+      {
+        id: 9,
+        title: "Instalaciones de Gas",
+        icon: "🔥",
+        description: "Conexiones seguras y certificadas para cocinas, calefones y calefacción.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Gas seguro</strong><br>Siempre usa materiales certificados y realiza prueba de hermeticidad con manómetro."
+          },
+          {
+            type: "quiz",
+            question: "¿Por qué es obligatorio hacer una prueba de hermeticidad?",
+            options: ["Para verificar el color del gas", "Para asegurar que no hay fugas", "Para aumentar la presión", "Para que el cliente vea el proceso"],
+            correct: 1,
+            feedback: "Correcto: una fuga de gas puede causar explosiones. ¡La prueba es obligatoria!"
+          }
+        ]
+      },
+      {
+        id: 10,
+        title: "Instalaciones Eléctricas",
+        icon: "⚡",
+        description: "Circuitos bien planificados y protegidos contra sobrecargas.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Electricidad segura</strong><br>Los circuitos deben estar dimensionados según el consumo. Usa termomagnéticos y TIC."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué protege un interruptor termomagnético?",
+            options: ["De la humedad", "De sobrecargas y cortocircuitos", "Del polvo", "De los rayos"],
+            correct: 1,
+            feedback: "Correcto: corta la energía si hay sobrecarga, evitando incendios."
+          }
+        ]
+      },
+      {
+        id: 11,
+        title: "Remodelación de Viviendas",
+        icon: "🏠🔄",
+        description: "Transformación de espacios existentes con coordinación entre oficios.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Remodelar con orden</strong><br>Requiere planificación, permisos si hay cambios estructurales y buena coordinación entre electricistas, fontaneros, etc."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué es lo más crítico al remodelar una cocina?",
+            options: ["Elegir el color de los muebles", "Coordinar instalaciones eléctricas y sanitarias", "Comprar artefactos nuevos", "Invitar a amigos a ver el avance"],
+            correct: 1,
+            feedback: "Correcto: sin coordinación, puedes tener una toma encima de un mueble o una cañería mal ubicada."
+          }
+        ]
+      },
+      {
+        id: 12,
+        title: "Limpiezas Industriales",
+        icon: "🧼",
+        description: "Limpieza profunda de bodegas, galpones y fábricas con EPP.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Limpiezas industriales</strong><br>Requiere métodos adecuados a cada industria y uso obligatorio de EPP."
+          },
+          {
+            type: "quiz",
+            question: "¿Por qué es clave el EPP en limpiezas industriales?",
+            options: ["Para que se vean profesionales", "Para proteger al trabajador de químicos y riesgos", "Para usar más equipo", "Porque lo pide el cliente"],
+            correct: 1,
+            feedback: "Correcto: el EPP salva vidas en entornos industriales con riesgos químicos o físicos."
+          }
+        ]
+      },
+      {
+        id: 13,
+        title: "Radieres",
+        icon: "🏗️",
+        description: "Fundaciones de hormigón que sirven de base a construcciones.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Radieres</strong><br>Base sólida para cualquier obra. Requiere compactación y nivelación perfecta."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué causa grietas en un radier?",
+            options: ["Pintar rápido", "Mala compactación del suelo", "Usar hormigón de color", "Tener buena iluminación"],
+            correct: 1,
+            feedback: "Correcto: si el suelo no está bien compactado, el radier se hunde y fisura."
+          }
+        ]
+      },
+      {
+        id: 14,
+        title: "Casas Prefabricadas",
+        icon: "🏡",
+        description: "Viviendas modulares listas para instalar con rapidez y personalización.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Casas prefabricadas</strong><br>Módulos fabricados en taller. Se instalan en obra en días, no semanas."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué error puede causar filtraciones en una casa prefabricada?",
+            options: ["Instalar en verano", "Mala instalación de módulos sin sellado", "Usar techos metálicos", "Tener ventanas grandes"],
+            correct: 1,
+            feedback: "Correcto: si los módulos no se sellan bien, el agua puede entrar."
+          }
+        ]
+      },
+      {
+        id: 15,
+        title: "Ventanas de Aluminio/PVC",
+        icon: "🪟",
+        description: "Ventanas a medida con aislación térmica y acústica mejorada.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Ventanas modernas</strong><br>Termopanel y sellado adecuado mejoran confort y eficiencia energética."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué problema causa una ventana mal sellada?",
+            options: ["Mejora la ventilación", "Permite entrada de aire frío y ruido", "Hace más brillante la habitación", "Aumenta la seguridad"],
+            correct: 1,
+            feedback: "Correcto: el mal sellado genera pérdidas térmicas y acústicas."
+          }
+        ]
+      },
+      {
+        id: 16,
+        title: "Muebles Metal/Madera",
+        icon: "🪑",
+        description: "Diseño único combinando estructura metálica y madera resistente.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Muebles duraderos</strong><br>Perfectos para exteriores o espacios industriales. Diseño personalizado y fuerte."
+          },
+          {
+            type: "quiz",
+            question: "¿Por qué combinar metal y madera?",
+            options: ["Porque es más barato", "Para lograr diseño único y resistencia", "Para que pese menos", "Porque se ve anticuado"],
+            correct: 1,
+            feedback: "Correcto: mezcla estética y funcionalidad en un solo mueble."
+          }
+        ]
+      },
+      {
+        id: 17,
+        title: "Pérgolas Modulares",
+        icon: "🌳",
+        description: "Estructuras exteriores para sombra, decoración y aumento de valor.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Pérgolas</strong><br>Protegen del sol y lluvia. Aumentan el confort y el valor del patio."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué debe tener una pérgola para resistir vientos fuertes?",
+            options: ["Pintura brillante", "Anclajes sólidos al suelo", "Luces LED", "Toldo de tela"],
+            correct: 1,
+            feedback: "Correcto: sin buen anclaje, la pérgola puede volcarse."
+          }
+        ]
+      },
+      {
+        id: 18,
+        title: "Vitrificado de Pisos",
+        icon: "🪵✨",
+        description: "Aplicación de barniz protector en pisos de madera para brillo y durabilidad.",
+        lessons: [
+          {
+            type: "text",
+            content: "<strong>Vitrificado</strong><br>Protege contra rayones y humedad. Realza el color natural de la madera."
+          },
+          {
+            type: "quiz",
+            question: "¿Qué causa burbujas en el vitrificado?",
+            options: ["Aplicar con brocha nueva", "Aplicar sobre superficie húmeda", "Usar barniz claro", "Pulir antes"],
+            correct: 1,
+            feedback: "Correcto: la humedad atrapada bajo el barniz genera burbujas."
+          }
+        ]
+      }
+    ];
+
+    let progress = 0;
+    const totalLessons = servicios.reduce((sum, s) => sum + s.lessons.length, 0);
+    let completedLessons = 0;
+    const unlockedLevels = [1]; // Empieza con el nivel 1 desbloqueado
+
+    // Renderizar niveles en el mapa
+    function renderMap() {
+      const levelsEl = document.getElementById("levels");
+      levelsEl.innerHTML = "";
+      servicios.forEach(s => {
+        const isUnlocked = unlockedLevels.includes(s.id);
+        const levelEl = document.createElement("div");
+        levelEl.classList.add("level");
+        if (!isUnlocked) {
+          levelEl.innerHTML = `<h3>${s.icon} Nivel ${s.id}: ${s.title}</h3><p>🔒 Bloqueado</p>`;
+        } else {
+          levelEl.innerHTML = `
+            <h3>${s.icon} Nivel ${s.id}: ${s.title}</h3>
+            <p>${s.description}</p>
+            <button class="btn" onclick="openLevel(${s.id})">Entrar</button>
+          `;
+        }
+        levelsEl.appendChild(levelEl);
+      });
+    }
+
+    // Abrir un nivel
+    function openLevel(id) {
+      const servicio = servicios.find(s => s.id === id);
+      if (!servicio) return;
+
+      const content = document.getElementById("content");
+      let html = `
+        <div class="level">
+          <h2>${servicio.icon} ${servicio.title}</h2>
+          <p>${servicio.description}</p>
+          <hr>
+      `;
+
+      servicio.lessons.forEach((lesson, index) => {
+        const lessonId = `lesson-${servicio.id}-${index}`;
+        html += `<div class="quiz"><strong>Lección ${index + 1}:</strong> `;
+
+        if (lesson.type === "text") {
+          html += lesson.content;
+        } else if (lesson.type === "quiz") {
+          html += `<p>${lesson.question}</p>`;
+          lesson.options.forEach((opt, i) => {
+            html += `<div>
+              <input type="radio" name="${lessonId}" value="${i}" id="${lessonId}-${i}">
+              <label for="${lessonId}-${i}">${opt}</label>
+            </div>`;
+          });
+          html += `<button class="btn" onclick="checkQuiz(${servicio.id}, ${index})">Responder</button>`;
+          html += `<div id="feedback-${lessonId}" class="feedback"></div>`;
+        } else if (lesson.type === "order") {
+          html += `<p>${lesson.question}</p>`;
+          const shuffled = [...lesson.steps].sort(() => Math.random() - 0.5);
+          html += `<ol id="order-list-${lessonId}">`;
+          shuffled.forEach(step => {
+            html += `<li draggable="true" class="drag-item">${step}</li>`;
+          });
+          html += `</ol>`;
+          html += `<button class="btn" onclick="checkOrder('${lessonId}', ${JSON.stringify(lesson.correctOrder)})">Verificar orden</button>`;
+          html += `<div id="feedback-${lessonId}" class="feedback"></div>`;
+        } else if (lesson.type === "detect") {
+          html += `<p>${lesson.question}</p>`;
+          html += `<img src="${lesson.image}" alt="Error" width="100%" style="border-radius:8px;">`;
+          html += `<p><em>Pista: Uno de estos errores está presente: ${lesson.clues.join(', ')}</em></p>`;
+          html += `<button class="btn" onclick="showDetectFeedback(${servicio.id}, ${index})">He encontrado el error</button>`;
+          html += `<div id="feedback-${lessonId}" class="feedback"></div>`;
+        }
+
+        html += `</div>`;
+      });
+
+      html += `<button class="btn" onclick="goBack()">← Volver al mapa</button>`;
+      html += `</div>`;
+      content.innerHTML = html;
+
+      addDragEvents();
+    }
+
+    function checkQuiz(servicioId, lessonIndex) {
+      const servicio = servicios.find(s => s.id === servicioId);
+      const lesson = servicio.lessons[lessonIndex];
+      const lessonId = `lesson-${servicioId}-${lessonIndex}`;
+      const selected = document.querySelector(`input[name="${lessonId}"]:checked`);
+      const feedbackEl = document.getElementById(`feedback-${lessonId}`);
+
+      if (!selected) {
+        feedbackEl.textContent = "Por favor, selecciona una opción.";
+        feedbackEl.className = "feedback incorrect";
+        feedbackEl.style.display = "block";
+        return;
+      }
+
+      const answer = parseInt(selected.value);
+      if (answer === lesson.correct) {
+        feedbackEl.textContent = "✅ " + lesson.feedback;
+        feedbackEl.className = "feedback correct";
+        markLessonComplete(servicioId, lessonIndex);
+      } else {
+        feedbackEl.textContent = "❌ Incorrecto. " + lesson.feedback;
+        feedbackEl.className = "feedback incorrect";
+      }
+      feedbackEl.style.display = "block";
+    }
+
+    function checkOrder(lessonId, correctOrder) {
+      const list = document.getElementById(`order-list-${lessonId}`);
+      const items = list.querySelectorAll("li");
+      const userOrder = Array.from(items).map(item => item.textContent);
+
+      const servicioId = parseInt(lessonId.split("-")[1]);
+      const lessonIndex = parseInt(lessonId.split("-")[2]);
+      const originalSteps = servicios.find(s => s.id === servicioId).lessons[lessonIndex].steps;
+
+      const userIndices = userOrder.map(text => originalSteps.indexOf(text));
+      const isCorrect = JSON.stringify(userIndices) === JSON.stringify(correctOrder);
+
+      const feedbackEl = document.getElementById(`feedback-${lessonId}`);
+      if (isCorrect) {
+        feedbackEl.textContent = "✅ ¡Orden correcto! " + servicios.find(s => s.id === servicioId).lessons[lessonIndex].feedback;
+        feedbackEl.className = "feedback correct";
+        markLessonComplete(servicioId, lessonIndex);
+      } else {
+        feedbackEl.textContent = "❌ El orden no es correcto. Intenta nuevamente.";
+        feedbackEl.className = "feedback incorrect";
+      }
+      feedbackEl.style.display = "block";
+    }
+
+    function showDetectFeedback(servicioId, lessonIndex) {
+      const lessonId = `lesson-${servicioId}-${lessonIndex}`;
+      const feedbackEl = document.getElementById(`feedback-${lessonId}`);
+      feedbackEl.textContent = "✅ ¡Correcto! " + servicios.find(s => s.id === servicioId).lessons[lessonIndex].feedback;
+      feedbackEl.className = "feedback correct";
+      feedbackEl.style.display = "block";
+      markLessonComplete(servicioId, lessonIndex);
+    }
+
+    function markLessonComplete(servicioId, lessonIndex) {
+      completedLessons++;
+      progress = Math.round((completedLessons / totalLessons) * 100);
+      document.getElementById("progress").style.width = progress + "%";
+      document.getElementById("progress-text").textContent = progress + "%";
+
+      const nextId = servicioId + 1;
+      if (servicioId < servicios.length && !unlockedLevels.includes(nextId)) {
+        unlockedLevels.push(nextId);
+        alert(`🎉 ¡Nivel ${nextId} desbloqueado!`);
+        renderMap();
+      }
+    }
+
+    function goBack() {
+      document.getElementById("content").innerHTML = "";
+      renderMap();
+    }
+
+    function addDragEvents() {
+      const items = document.querySelectorAll(".drag-item");
+      items.forEach(item => {
+        item.addEventListener("dragstart", e => {
+          e.dataTransfer.setData("text/plain", e.target.textContent);
+          e.target.classList.add("dragging");
+        });
+        item.addEventListener("dragend", e => {
+          e.target.classList.remove("dragging");
+        });
+      });
+
+      const lists = document.querySelectorAll("ol");
+      lists.forEach(list => {
+        list.addEventListener("dragover", e => {
+          e.preventDefault();
+          const afterElement = getDragAfterElement(list, e.clientY);
+          const draggable = document.querySelector(".dragging");
+          if (afterElement == null) {
+            list.appendChild(draggable);
+          } else {
+            list.insertBefore(draggable, afterElement);
+          }
+        });
+      });
+    }
+
+    function getDragAfterElement(container, y) {
+      const draggableElements = [...container.querySelectorAll(".drag-item:not(.dragging)")];
+      return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) {
+          return { offset: offset, element: child };
+        } else {
+          return closest;
+        }
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    // Iniciar
+    renderMap();
+  </script>
+</body>
+</html>
